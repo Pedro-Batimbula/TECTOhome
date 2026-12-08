@@ -115,6 +115,7 @@ const publico = (u) => ({
   telefone: u.telefone || null,
   email: u.email || null,
   papel: u.papel || null,
+  politica_aceite: Boolean(u.politica_aceite_em),
 });
 
 async function utilizadorAtual(req) {
@@ -123,7 +124,7 @@ async function utilizadorAtual(req) {
   try {
     const { id } = jwt.verify(token, JWT_SECRET);
     const { rows } = await pool.query(
-      'SELECT id, nome, telefone, email, papel FROM utilizadores WHERE id = $1',
+      'SELECT id, nome, telefone, email, papel, politica_aceite_em FROM utilizadores WHERE id = $1',
       [id]
     );
     return rows[0] || null;
@@ -155,6 +156,8 @@ async function exigirSessao(req, res, next) {
 
 /* ---------- Contas ---------- */
 app.post('/api/registo', limiteRegisto, async (req, res) => {
+  if (req.body.aceitou !== true)
+    return res.status(400).json({ erro: 'Tem de aceitar a Política de Privacidade e os Termos de Uso.' });
   const nome = String(req.body.nome || '').trim();
   const telefone = String(req.body.telefone || '').trim();
   const email = String(req.body.email || '').trim().toLowerCase();
@@ -172,9 +175,9 @@ app.post('/api/registo', limiteRegisto, async (req, res) => {
   try {
     const hash = await bcrypt.hash(senha, 10);
     const { rows } = await pool.query(
-      `INSERT INTO utilizadores (nome, telefone, email, senha_hash)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, nome, telefone, email, papel`,
+      `INSERT INTO utilizadores (nome, telefone, email, senha_hash, politica_aceite_em)
+       VALUES ($1, $2, $3, $4, now())
+       RETURNING id, nome, telefone, email, papel, politica_aceite_em`,
       [nome, telefone, email, hash]
     );
     darSessao(res, rows[0]);
@@ -194,7 +197,7 @@ app.post('/api/login', limiteLogin, async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      'SELECT id, nome, email, papel, senha_hash FROM utilizadores WHERE lower(email) = $1',
+      'SELECT id, nome, telefone, email, papel, politica_aceite_em, senha_hash FROM utilizadores WHERE lower(email) = $1',
       [email]
     );
     const u = rows[0];
@@ -220,6 +223,21 @@ app.get('/api/eu', async (req, res) => {
   const u = await utilizadorAtual(req);
   if (u) await registarAcesso(u.id);
   res.json(u ? publico(u) : null);
+});
+
+app.post('/api/eu/politica', exigirSessao, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `UPDATE utilizadores SET politica_aceite_em = COALESCE(politica_aceite_em, now())
+       WHERE id = $1
+       RETURNING id, nome, telefone, email, papel, politica_aceite_em`,
+      [req.utilizador.id]
+    );
+    res.json(publico(rows[0]));
+  } catch (e) {
+    console.error(e.message);
+    res.status(500).json({ erro: 'Não foi possível guardar. Tente novamente.' });
+  }
 });
 
 app.post('/api/eu/senha', exigirSessao, limiteSenha, async (req, res) => {
@@ -256,7 +274,7 @@ app.post('/api/eu/editar', exigirSessao, async (req, res) => {
     const { rows } = await pool.query(
       `UPDATE utilizadores SET nome = $1, telefone = $2, email = $3
        WHERE id = $4
-       RETURNING id, nome, telefone, email, papel`,
+       RETURNING id, nome, telefone, email, papel, politica_aceite_em`,
       [nome, telefone, email, req.utilizador.id]
     );
     res.json(publico(rows[0]));
@@ -899,10 +917,10 @@ app.post('/api/admin/acessos/:id/pago', exigirAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query(
       `UPDATE acessos SET pago = true, expira_em = now() + ($2 * interval '1 day')
-       WHERE id = $1 AND pago = false AND comprovativo_caminho IS NOT NULL RETURNING id`,
+       WHERE id = $1 AND pago = false RETURNING id`,
       [id, DIAS_ACESSO]
     );
-    if (!rows[0]) return res.status(404).json({ erro: 'Acesso pendente com comprovativo não encontrado.' });
+    if (!rows[0]) return res.status(404).json({ erro: 'Acesso pendente não encontrado.' });
     res.json({ ok: true });
   } catch (e) {
     console.error(e.message);
@@ -938,6 +956,9 @@ async function migrar() {
   );
   await pool.query('ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS ultimo_acesso timestamptz');
   await pool.query('ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS total_acessos integer NOT NULL DEFAULT 0');
+  await pool.query('ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS politica_aceite_em timestamptz');
+  await pool.query('ALTER TABLE anuncios ADD COLUMN IF NOT EXISTS motivo_rejeicao text');
+  await pool.query('ALTER TABLE acessos ADD COLUMN IF NOT EXISTS comprovativo_caminho text');
 }
 
 migrar()

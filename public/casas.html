@@ -129,6 +129,20 @@ main.view:not(#v-home){padding-top:90px}
 .er{color:var(--er);font-size:.88rem;margin-top:8px;min-height:1.2em}
 .wa{display:block;text-align:center;background:#1fa855;color:#fff;text-decoration:none;padding:11px;border-radius:10px;font-weight:600;margin-top:14px}
 .fab{display:none}
+#sp{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .5s}
+#sp.out{opacity:0;pointer-events:none}
+#sp p{margin:0;color:var(--mu);font:600 1rem var(--fb)}
+#sp b{color:var(--ac)}
+.spl-logo{width:min(78vw,420px);height:auto;display:block}
+.spl-logo,#sp p{animation:spIn .7s ease both}
+#sp p{animation-delay:.25s}
+@keyframes spIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.spl-logo,#sp p{animation:none}}
+.f .ck{display:flex;gap:8px;align-items:flex-start;font-size:.85rem;color:var(--tx);margin:0}
+.f .ck input{width:auto;margin-top:3px;flex:0 0 auto}
+.ck a{color:var(--ac);font-weight:600}
+.rod{padding:24px 18px 130px;text-align:center;color:var(--mu);font-size:.85rem}
+.rod a{color:var(--ac);font-weight:600}
 @media(max-width:860px){.bf{grid-template-columns:1fr 1fr}.f{grid-template-columns:1fr}.bar{flex-direction:column;align-items:stretch}.bar>.btn{width:100%}
 .bar{display:none;position:fixed;left:12px;right:12px;bottom:84px;max-height:70vh;overflow:auto}
 .bar.open{display:flex;z-index:10}
@@ -145,6 +159,7 @@ body:has(.bar.open) .fx{display:none}
 </style>
 </head>
 <body>
+<div id="sp"><div id="spl"></div><p>by <b>MB Prise Solutions</b></p></div>
 <header><div class="w nav">
   <div class="logo" onclick="show('home')">
     <svg viewBox="0 10 1060 210" class="tectoimg" xmlns="http://www.w3.org/2000/svg">
@@ -244,6 +259,7 @@ body:has(.bar.open) .fx{display:none}
       <div class="full"><label>Descrição</label><textarea name="desc" rows="4" required></textarea></div>
       <div class="full"><label>Fotos da casa (1 a 8)</label><input type="file" id="nfo" accept="image/*" multiple required onchange="thumbs()"><div class="thumbs" id="th"></div></div>
       <div class="full"><label>Documento da casa (prova de propriedade ou autorização do proprietário)</label><input type="file" name="doc" accept=".pdf,image/*" required></div>
+      <label class="full ck"><input type="checkbox" name="aceito_pub" required><span>Autorizo a publicação dos dados deste anúncio, incluindo o meu contacto, e aceito a <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
       <div class="full fee"><b>Anunciar é grátis.</b> Taxa do anúncio: <b>0 Kz</b>. Depois de validarmos o documento, o anúncio fica visível durante 30 dias.</div>
       <div class="full"><button class="btn">Enviar anúncio</button></div>
     </form>
@@ -270,6 +286,8 @@ body:has(.bar.open) .fx{display:none}
   </div>
 </main>
 
+<footer class="rod">TECTOhome by MB Prise Solutions<br><a href="/privacidade.html" target="_blank" rel="noopener">Privacidade e Termos</a> &middot; <a href="https://wa.me/244974379868" target="_blank" rel="noopener">WhatsApp</a></footer>
+
 <!-- DETALHE -->
 <div class="ov" id="ovD" onclick="if(event.target===this)closeAll()"><div class="md" id="mdD"></div></div>
 
@@ -293,6 +311,7 @@ body:has(.bar.open) .fx{display:none}
       <div><label>Email</label><input name="email" type="email" required></div>
       <div class="full"><label>Palavra-passe</label><input name="pass" type="password" minlength="6" required autocomplete="new-password"></div>
       <div class="full"><label>Confirmar palavra-passe</label><input name="pass2" type="password" minlength="6" required autocomplete="new-password"></div>
+      <label class="full ck"><input type="checkbox" name="aceito" required><span>Li e aceito a <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade e os Termos de Uso</a>.</span></label>
     </div>
     <div class="er" id="eR"></div>
     <button class="btn" style="width:100%">Criar conta</button>
@@ -317,6 +336,7 @@ const kz=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' Kz';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PROV=['Luanda','Benguela','Huambo','Huíla','Cabinda','Malanje','Uíge','Namibe'];
 let me=null, pendingView=null, admTab='p', seq=100;
+let polPend=false;
 let L=[
  {id:1,tipo:'venda',titulo:'Vivenda T4 com piscina',prov:'Luanda',mun:'Talatona',bairro:'Bairro Cidade Financeira',preco:185000000,quartos:4,banhos:3,area:320,tel:'923111222',desc:'Vivenda isolada com piscina, quintal amplo e garagem para 3 carros. Condomínio fechado com segurança 24h.',est:'pub',dias:21,h:210},
  {id:2,tipo:'arrenda',titulo:'Apartamento T2 mobilado',prov:'Luanda',mun:'Maianga',bairro:'Maianga',preco:450000,quartos:2,banhos:2,area:95,tel:'924222333',desc:'Apartamento no 3.º andar, mobilado, com gerador e reservatório de água. Perto do Largo da Maianga.',est:'pub',dias:12,h:250},
@@ -339,7 +359,7 @@ function show(v){
   if(v==='admin')adm(admTab);
   if(v==='mine')mine();
   window.scrollTo(0,0)}
-function closeAll(){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'))}
+function closeAll(){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'))}function closeAll(){if(polPend)return;document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'))}
 
 const IC={
  bed:'<svg viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/></svg>',
@@ -420,22 +440,19 @@ function det(id){
 
 /* Acessos */
 const refA=id=>'ACE '+String(id).padStart(4,'0');
-const PAG={express:'9XX XXX XXX',iban:'AO06 0000 0000 0000 0000 0000 0'}; /* PREENCHE COM OS TEUS DADOS */
+const PAG={express:'+244 928 596 703',iban:'AO06 0000 0000 0000 0000 0000 0'}; /* PREENCHE COM OS TEUS DADOS */
+const EMP={wa:'244974379868',nome:'MB Prise Solutions'};
+const waPag=txt=>'https://wa.me/'+EMP.wa+'?text='+encodeURIComponent(txt);
 async function pedirAcesso(plano){
   if(!me){authOpen('Entre ou crie uma conta para desbloquear contactos.');return}
   try{
     const d=await api('/api/acessos',{plano});
     $('#mdD').innerHTML=`<button class="x" onclick="closeAll()" aria-label="Fechar">&times;</button>
     <h2 style="font-size:1.4rem">Acesso ${PN[plano]}</h2>
-    <p>Pague <b>${kz(d.preco)}</b> com a referência <b>${refA(d.id)}</b> (Multicaixa ou transferência).</p>
-    <p class="mu">Depois de confirmarmos o pagamento, vê os contactos de todas as casas do plano ${PN[plano]} durante 3 dias.</p>
-    <form onsubmit="enviarComp(event,${d.id})" style="margin-top:14px">
-      <label>Comprovativo de pagamento (PDF ou foto)</label>
-      <input type="file" name="comp" accept=".pdf,image/*" required>
-      ${d.comprovativo?'<p class="mu" style="margin-top:6px">Já enviou um comprovativo. Pode enviar outro para o substituir.</p>':''}
-      <div class="er" id="eC"></div>
-      <button class="btn" style="width:100%;margin-top:6px">Enviar comprovativo</button>
-    </form>`;
+    <p>Pague <b>${kz(d.preco)}</b> por Express ou transferência:</p>
+    <div class="fee">Express: <b>${PAG.express}</b><br>IBAN: <b>${PAG.iban}</b><br>Código do pedido: <b>${refA(d.id)}</b></div>
+    <p class="mu" style="margin-top:12px">Depois de pagar, envie o comprovativo no WhatsApp da ${EMP.nome}. Confirmamos o pagamento e vê os contactos de todas as casas do plano ${PN[plano]} durante 3 dias.</p>
+    <a class="wa" href="${waPag(`Olá! Quero activar o acesso ${PN[plano]} (${kz(d.preco)}). Código do pedido: ${refA(d.id)}. Nome: ${me.nome} (${me.email}). Segue o comprovativo de pagamento.`)}" target="_blank" rel="noopener">Enviar comprovativo no WhatsApp</a>`;
     $('#ovA').classList.remove('on');$('#ovD').classList.add('on');
   }catch(err){alert(err.message)}}
 async function enviarComp(e,id){
@@ -460,9 +477,10 @@ async function enviarComp(e,id){
 function authOpen(msg){tab('l');$('#eL').textContent=msg||'';$('#ovA').classList.add('on')}
 function tab(t){$('#fS').style.display='none';$('#fL').style.display=t==='l'?'':'none';$('#fR').style.display=t==='r'?'':'none';
   $('#aL').classList.toggle('g',t!=='l');$('#aR').classList.toggle('g',t!=='r')}
-function setMe(u){me=u;$('#nAuth').textContent=u?u.nome.split(' ')[0]+' ▾':'Entrar';
+function setMe(u){polPend=false;me=u;$('#nAuth').textContent=u?u.nome.split(' ')[0]+' ▾':'Entrar';
   $('#nAdmin').style.display=u&&u.papel==='admin'?'':'none';
   $('#umm').classList.remove('on');closeAll();render();
+  if(u&&!u.politica_aceite){politicaOpen();return}
   if(u&&pendingView){const v=pendingView;pendingView=null;show(v)}
   else if(u)planosAuto()}
 async function api(url,corpo){
@@ -475,10 +493,22 @@ async function login(e){e.preventDefault();const f=new FormData(e.target);$('#eL
   catch(err){$('#eL').textContent=err.message}}
 async function reg(e){e.preventDefault();const f=new FormData(e.target);$('#eR').textContent='';
   if(f.get('pass')!==f.get('pass2')){$('#eR').textContent='As palavras-passe não coincidem.';return}
-  try{setMe(await api('/api/registo',{nome:f.get('nome'),telefone:f.get('tel'),email:f.get('email'),senha:f.get('pass')}))}
+  try{setMe(await api('/api/registo',{nome:f.get('nome'),telefone:f.get('tel'),email:f.get('email'),senha:f.get('pass'),aceitou:f.get('aceito')==='on'}))}
   catch(err){$('#eR').textContent=err.message}}
 $('#nAuth').onclick=()=>{if(me)$('#umm').classList.toggle('on');else authOpen()};
 document.addEventListener('click',e=>{if(!e.target.closest('#nAuth'))$('#umm').classList.remove('on')});
+function politicaOpen(){
+  polPend=true;
+  $('#mdD').innerHTML=`<h2 style="font-size:1.4rem">Política de Privacidade e Termos de Uso</h2>
+    <p class="mu" style="margin:10px 0 14px">Para continuar a usar o TECTOhome, leia e aceite a nossa política.</p>
+    <a class="btn g" style="display:block;text-align:center;text-decoration:none" href="/privacidade.html" target="_blank" rel="noopener">Ler a política</a>
+    <div class="er" id="eQ"></div>
+    <button class="btn" style="width:100%;margin-top:8px" onclick="aceitarPolitica()">Li e aceito</button>
+    <button class="btn g" style="width:100%;margin-top:8px" onclick="sair()">Sair</button>`;
+  $('#ovA').classList.remove('on');$('#ovD').classList.add('on')}
+async function aceitarPolitica(){
+  try{const u=await api('/api/eu/politica');setMe(u)}
+  catch(err){$('#eQ').textContent=err.message}}
 async function sair(){
   try{await api('/api/logout')}catch(e){}
   try{sessionStorage.removeItem('plv')}catch(e){}
@@ -633,7 +663,7 @@ async function mine(){
     else if(a.estado==='publicado'){bd='<span class="bd g">Publicado</span>';info='Expira em '+a.dias+' dias.'}
     else if(a.motivo_rejeicao){bd='<span class="bd" style="background:#fbe4e2;color:var(--er)">Rejeitado</span>';info='Motivo: '+esc(a.motivo_rejeicao)+'. Remova este anúncio e envie um novo, corrigido.'}
     else if(a.pago){bd='<span class="bd y">Em revisão</span>';info='À espera da validação do documento.'}
-    else{bd='<span class="bd y">Por pagar</span>';info='Pague 5.000 Kz com a referência <b>'+ref(a.id)+'</b>.'}
+    else{bd='<span class="bd y">Por validar</span>';info='Fale connosco no <a href="'+waPag('Olá! Tenho um anúncio por validar (código '+String(a.id).padStart(4,'0')+').')+'" target="_blank" rel="noopener">WhatsApp</a>.'}
     return `<tr>
       <td><div style="display:flex;gap:10px;align-items:center">${a.fotos[0]?`<img src="${fsrc(a.fotos[0])}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px">`:''}<div><b>${esc(a.titulo)}</b><br><span class="mu">${esc(a.municipio)}, ${esc(a.provincia)} &middot; ${kz(a.preco)}${a.tipo==='arrendamento'?'/mês':''}</span></div></div></td>
       <td>${bd}<br><span class="mu">${info}</span></td>
@@ -656,7 +686,7 @@ async function acessos(){
     const r=await fetch('/api/acessos');
     if(!r.ok)throw new Error();
     const rows=await r.json();
-    el.innerHTML=rows.length?`<table class="tb"><tr><th>Plano</th><th>Estado</th></tr>${rows.map(a=>`<tr><td><b>${PN[a.plano]}</b><br><span class="mu">${kz(a.preco)} &middot; 3 dias</span></td><td>${!a.pago?(a.comprovativo?'<span class="bd y">Em revisão</span><br><span class="mu">Comprovativo enviado. À espera da confirmação.</span>':'<span class="bd y">Por pagar</span><br><span class="mu">Pague por Express '+PAG.express+' ou IBAN '+PAG.iban+', com o descritivo <b>'+refA(a.id)+'</b>.</span>')+'<br><button class="btn s" style="margin-top:6px" onclick="pedirAcesso(\''+a.plano+'\')">'+(a.comprovativo?'Substituir comprovativo':'Enviar comprovativo')+'</button>':a.expirado?'<span class="bd y">Expirado</span>':'<span class="bd g">Activo</span><br><span class="mu">Termina em '+a.dias+' dia(s).</span>'}</td></tr>`).join('')}</table>`:'<p class="mu">Ainda não comprou acesso a casas médias ou premium.</p>';
+    el.innerHTML=rows.length?`<table class="tb"><tr><th>Plano</th><th>Estado</th></tr>${rows.map(a=>`<tr><td><b>${PN[a.plano]}</b><br><span class="mu">${kz(a.preco)} &middot; 3 dias</span></td><td>${!a.pago?'<span class="bd y">Por pagar</span><br><span class="mu">Pague por Express '+PAG.express+' ou IBAN '+PAG.iban+' e envie o comprovativo no WhatsApp. Código: <b>'+refA(a.id)+'</b>.</span><br><a class="btn s" style="margin-top:6px;display:inline-block;text-decoration:none" href="'+waPag('Olá! Segue o comprovativo do acesso '+PN[a.plano]+'. Código do pedido: '+refA(a.id)+'. Nome: '+me.nome+' ('+me.email+').')+'" target="_blank" rel="noopener">Enviar comprovativo no WhatsApp</a>':a.expirado?'<span class="bd y">Expirado</span>':'<span class="bd g">Activo</span><br><span class="mu">Termina em '+a.dias+' dia(s).</span>'}</td></tr>`).join('')}</table>`:'<p class="mu">Ainda não comprou acesso a casas médias ou premium.</p>';
   }catch(e){el.innerHTML='<p class="er">Não foi possível carregar.</p>'}}
 
 async function admAcessos(){
@@ -664,8 +694,8 @@ async function admAcessos(){
   try{const r=await fetch('/api/admin/acessos');if(!r.ok)throw new Error();rows=await r.json()}
   catch(e){if(admTab==='c')$('#adm').innerHTML='<p class="er">Não foi possível carregar.</p>';return}
   if(admTab!=='c')return;
-  $('#adm').innerHTML=rows.length?`<table class="tb"><tr><th>Cliente</th><th>Plano</th><th>Descritivo</th><th>Comprovativo</th><th>Acções</th></tr>${rows.map(a=>`<tr><td><b>${esc(a.nome)}</b><br><span class="mu">${esc(a.email)}</span></td><td>${PN[a.plano]}<br><span class="mu">${kz(a.preco)}</span></td><td>${refA(a.id)}</td><td>${a.comprovativo?`<a href="/api/admin/acessos/${a.id}/comprovativo" target="_blank" rel="noopener">Ver comprovativo</a>`:'<span class="bd y">Em falta</span>'}</td>
-    <td><button class="btn s"${a.comprovativo?'':' disabled'} onclick="admAcesso('pago',${a.id})">Confirmar pagamento</button> <button class="btn s r" onclick="admAcesso('remover',${a.id})">Rejeitar</button></td></tr>`).join('')}</table>`:'<p class="mu">Nada aqui por agora.</p>'}
+  $('#adm').innerHTML=rows.length?`<table class="tb"><tr><th>Cliente</th><th>Plano</th><th>Código</th><th>Acções</th></tr>${rows.map(a=>`<tr><td><b>${esc(a.nome)}</b><br><span class="mu">${esc(a.email)}</span></td><td>${PN[a.plano]}<br><span class="mu">${kz(a.preco)}</span></td><td>${refA(a.id)}</td>
+    <td><button class="btn s" onclick="admAcesso('pago',${a.id})">Confirmar pagamento</button> <button class="btn s r" onclick="admAcesso('remover',${a.id})">Rejeitar</button></td></tr>`).join('')}</table>`:'<p class="mu">Nada aqui por agora.</p>'}
 async function admAcesso(acao,id){
   try{await api('/api/admin/acessos/'+id+'/'+acao)}catch(err){alert(err.message);return}
   await adm('c')}
@@ -894,6 +924,12 @@ document.addEventListener('keydown',e=>{
   ['touchend','touchcancel'].forEach(n=>lg.addEventListener(n,parar,{passive:true}));
   lg.addEventListener('contextmenu',e=>e.preventDefault());
   lg.addEventListener('click',e=>{if(fez){e.stopImmediatePropagation();e.preventDefault();fez=false}},true)})();
+/* Splash: logótipo do TECTOhome + by MB Prise Solutions */
+(function(){
+  const sp=$('#sp'),l=document.querySelector('.logo svg');if(!sp)return;
+  if(l){const s=l.cloneNode(true);s.setAttribute('class','spl-logo');$('#spl').appendChild(s)}
+  const t=matchMedia('(prefers-reduced-motion:reduce)').matches?600:1800;
+  setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),600)},t)})();
 </script>
 </body>
 </html>
